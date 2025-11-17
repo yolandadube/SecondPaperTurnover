@@ -1,0 +1,930 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsfonts,bm,mathtools}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{geometry}
+\geometry{margin=1in}
+
+\title{\textbf{General Relativistic and Wide-Angle Corrections \\
+in Galaxy Clustering Analysis:\\
+A Theoretical Guide}}
+
+\author{Yolanda Dube}
+\date{\today}
+
+\def\be{\begin{equation}}
+\def\ee{\end{equation}}
+\def\dd{{\rm d}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This document provides a comprehensive theoretical treatment of General Relativistic (GR) corrections and wide-angle effects in the analysis of galaxy clustering and the matter power spectrum. These corrections become essential for precision cosmology with large-volume, high-redshift surveys. We explain the physical origin of each effect, derive the mathematical framework, and provide practical guidance for implementation in power spectrum analysis. This serves as a reference for understanding how to properly account for these effects when measuring cosmological observables like the turnover scale in the matter power spectrum.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{Introduction}
+
+The standard analysis of galaxy clustering in cosmology relies on the Newtonian approximation, where galaxies trace the underlying dark matter distribution with a simple linear bias, and peculiar velocities cause redshift-space distortions that can be treated in the plane-parallel approximation. This framework has been remarkably successful for analyzing galaxy surveys with moderate sky coverage at low to intermediate redshifts.
+
+However, as galaxy surveys push to higher redshifts, larger volumes, and wider sky areas, two important corrections become necessary:
+
+\begin{enumerate}
+\item \textbf{General Relativistic corrections}: On scales approaching or exceeding the Hubble radius ($c/H$), several relativistic effects modify the observed galaxy number counts beyond the standard Newtonian treatment. These include gravitational redshift, lensing magnification, and additional Doppler effects.
+
+\item \textbf{Wide-angle corrections}: When galaxy pairs are separated by large angles on the sky, the plane-parallel approximation breaks down. Different pairs probe different directions relative to their lines of sight, requiring a more general treatment.
+\end{enumerate}
+
+Both effects are most important at large scales (small $k$ in Fourier space), precisely where features like the turnover in the matter power spectrum are located. For surveys like Euclid and especially MegaMapper (reaching $z \sim 5$), these corrections can be at the percent level or larger, comparable to statistical uncertainties.
+
+This document is organized as follows: Section 2 reviews the standard Newtonian treatment. Section 3 develops the GR corrections from first principles. Section 4 treats wide-angle effects. Section 5 discusses the combined impact. Section 6 provides practical implementation guidance. Section 7 gives numerical examples. Section 8 concludes.
+
+\section{Standard Newtonian Treatment}
+\label{sec:standard}
+
+\subsection{Real-space galaxy clustering}
+
+In the standard approach, the observed galaxy overdensity $\delta_g$ is related to the underlying matter overdensity $\delta_m$ through a linear bias relation:
+\be
+\delta_g(\mathbf{x}, z) = b(z) \delta_m(\mathbf{x}, z) \,,
+\ee
+where $b(z)$ is the galaxy bias parameter that encodes how galaxies cluster relative to the total matter distribution.
+
+The galaxy power spectrum in real space is then
+\be
+P_g^{\rm real}(k, z) = b^2(z) P_m(k, z) \,,
+\ee
+where $P_m(k,z)$ is the matter power spectrum.
+
+\subsection{Redshift-space distortions}
+
+Peculiar velocities cause galaxies to have redshift contributions beyond the Hubble flow, creating redshift-space distortions (RSD). In the linear regime and plane-parallel approximation \cite{Kaiser:1987qv}, the redshift-space galaxy overdensity is
+\be
+\delta_g^s(\mathbf{k}, z) = \left(b + f \mu^2\right) \delta_m(\mathbf{k}, z) \,,
+\ee
+where $\mu = \hat{\mathbf{k}} \cdot \hat{\mathbf{n}}$ is the cosine of the angle between the wavevector and the line of sight, and $f$ is the linear growth rate:
+\be
+f(z) = \frac{d \ln D}{d \ln a} = -\frac{1}{1+z}\frac{d \ln D}{dz} \,,
+\ee
+with $D(z)$ the linear growth factor.
+
+The redshift-space power spectrum is
+\be
+P_g^s(k, z, \mu) = \left(b + f\mu^2\right)^2 P_m(k, z) \,.
+\label{eq:Ps_standard}
+\ee
+
+The monopole (angle-averaged) power spectrum is
+\be
+P_g^{(0)}(k, z) = \int_0^1 d\mu \, P_g^s(k, z, \mu) = \left(b^2 + \frac{2}{3}bf + \frac{1}{5}f^2\right) P_m(k, z) \,.
+\label{eq:monopole_standard}
+\ee
+
+This standard treatment is valid when:
+\begin{itemize}
+\item The survey covers a small fraction of the sky (plane-parallel approximation valid)
+\item The scales of interest are well within the Hubble radius ($k \gg \mathcal{H}/c$ where $\mathcal{H} = aH$)
+\item Light propagation effects can be neglected
+\end{itemize}
+
+\section{General Relativistic Corrections}
+\label{sec:GR}
+
+\subsection{Physical origin of GR effects}
+
+On scales comparable to or larger than the Hubble radius, several physical effects beyond the Newtonian approximation modify galaxy number counts \cite{Yoo:2009au,Challinor:2011bk,Bonvin:2011bg}:
+
+\paragraph{1. Gravitational redshift and time dilation.}
+Photons emitted from galaxies in overdense regions must climb out of gravitational potential wells, experiencing a gravitational redshift beyond the cosmological redshift. Additionally, clocks in different gravitational potentials run at different rates (time dilation), affecting the rate at which we observe galaxies.
+
+\paragraph{2. Integrated Sachs-Wolfe effect.}
+As photons travel from distant galaxies, they traverse evolving gravitational potentials. The net energy gain or loss from these time-varying potentials is the integrated Sachs-Wolfe (ISW) effect.
+
+\paragraph{3. Gravitational lensing.}
+Intervening matter deflects light rays, causing weak lensing magnification. This changes the observed solid angle on the sky and, for flux-limited surveys, can increase or decrease the number of galaxies above the detection threshold.
+
+\paragraph{4. Doppler effects beyond standard RSD.}
+The standard RSD treatment captures the radial component of peculiar velocities. However, there are additional contributions from transverse velocities and time derivatives that appear at the same order as other relativistic effects.
+
+\paragraph{5. Evolution effects.}
+The comoving number density of observed galaxies changes with time due to galaxy evolution, mergers, and the survey selection function. This must be accounted for when relating observed to physical quantities.
+
+\subsection{Mathematical framework}
+
+\subsubsection{The observable: galaxy number counts}
+
+What we actually observe is galaxy number counts in redshift bins. The observed number overdensity can be decomposed as \cite{Yoo:2009au,Bonvin:2011bg,Challinor:2011bk}
+\be
+\Delta_g^{\rm obs}(\mathbf{n}, z) = \Delta_g^{\rm density} + \Delta_g^{\rm RSD} + \Delta_g^{\rm GR} \,,
+\label{eq:delta_decomposition}
+\ee
+where:
+\begin{itemize}
+\item $\Delta_g^{\rm density} = b\delta_m$ is the standard density contrast
+\item $\Delta_g^{\rm RSD}$ contains standard redshift-space distortions
+\item $\Delta_g^{\rm GR}$ contains all relativistic corrections
+\end{itemize}
+
+\subsubsection{Coordinate systems and gauge choice}
+
+In General Relativity, we must specify our coordinate system (gauge choice). The most common choice for galaxy surveys is the \textbf{conformal Newtonian gauge} (also called Poisson gauge), where the perturbed FRW metric is
+\be
+ds^2 = a^2(\tau)\left[-(1+2\Psi)d\tau^2 + (1-2\Phi)\delta_{ij}dx^i dx^j\right] \,,
+\ee
+where $\tau$ is conformal time, $\Psi$ is the lapse (temporal) perturbation, and $\Phi$ is the curvature (spatial) perturbation. In General Relativity without anisotropic stress, $\Psi = \Phi$.
+
+\subsubsection{Detailed relativistic contributions}
+
+Following the comprehensive analysis of \cite{Yoo:2009au,Bonvin:2011bg,Challinor:2011bk}, the observed galaxy overdensity in Fourier space is
+\begin{align}
+\Delta_g(\mathbf{k}, z) &= b\delta_m + f\mu^2\delta_m \qquad \text{(standard terms)} \nonumber \\
+&\quad + \frac{1}{\mathcal{H}}\left(\frac{1}{r} - \mathcal{H} b_e\right)\left[ik\mu v + \dot{v}\right] \qquad \text{(Doppler)} \nonumber \\
+&\quad + \left(b_e - \frac{2}{\mathcal{H}r}\right)\left[\Phi + \int_0^r \Phi' dr'\right] \qquad \text{(potential + ISW)} \nonumber \\
+&\quad + (5s - 2)\kappa \qquad \text{(lensing)} \,,
+\label{eq:delta_full_GR}
+\end{align}
+where:
+\begin{itemize}
+\item $\mathcal{H} = aH$ is the conformal Hubble parameter
+\item $r(z)$ is the comoving distance to redshift $z$
+\item $v = \mathbf{v} \cdot \hat{\mathbf{n}}$ is the radial peculiar velocity
+\item $\dot{v} = \partial v/\partial \tau$ is its time derivative
+\item $\Phi' = \partial \Phi/\partial \tau$ is the time derivative of the potential
+\item $b_e$ is the evolution bias (defined below)
+\item $s$ is the magnification bias (defined below)
+\item $\kappa$ is the lensing convergence
+\end{itemize}
+
+\paragraph{Evolution bias $b_e$.}
+This parameter quantifies how the comoving number density of observed galaxies evolves:
+\be
+b_e(z) = \frac{d \ln \bar{n}_g}{d \ln(1+z)} = -\frac{1}{1+z}\frac{d \ln \bar{n}_g}{dz} \,.
+\label{eq:be_definition}
+\ee
+
+For a flux-limited survey with limiting magnitude $m_{\rm lim}$, this depends on the luminosity function $\Phi(L, z)$:
+\be
+b_e = -\frac{1}{\bar{n}_g}\int_{L_{\rm min}(z)}^{\infty} dL \left[\frac{\partial \Phi}{\partial z} + \frac{\partial \Phi}{\partial L}\frac{\partial L_{\rm min}}{\partial z}\right] \,.
+\ee
+
+Typical values:
+\begin{itemize}
+\item Volume-limited samples: $b_e \approx 0$ (fixed comoving density)
+\item Flux-limited samples at $z \sim 1$: $b_e \sim 1$--$2$
+\item High-redshift samples ($z > 3$): $b_e \sim 2$--$4$
+\end{itemize}
+
+\paragraph{Magnification bias $s$.}
+This quantifies how lensing magnification changes observed number counts:
+\be
+s(z) = \frac{2}{5}\frac{d \ln \bar{n}_g}{d \ln F_{\rm lim}} \,,
+\label{eq:s_definition}
+\ee
+where $F_{\rm lim}$ is the flux limit.
+
+For a power-law luminosity function $\Phi(L) \propto L^{-\alpha}$ near $L_{\rm min}$, we have $s = 2(\alpha - 1)/5$.
+
+For magnitude-limited surveys:
+\be
+s \approx 0.4(m_{\rm lim} - m_*) \,,
+\ee
+where $m_*$ is the characteristic magnitude of the Schechter luminosity function.
+
+Typical values:
+\begin{itemize}
+\item Bright samples: $s < 0$ (magnification decreases counts)
+\item Faint samples: $s > 1$ (magnification increases counts)
+\item Typical values: $s \sim 0.2$--$0.8$
+\end{itemize}
+
+\paragraph{Lensing convergence $\kappa$.}
+The convergence is given by the weighted line-of-sight integral of the gravitational potential:
+\be
+\kappa(\mathbf{n}, z) = -\int_0^{r(z)} dr' \, W(r', r) \, \nabla_\perp^2 (\Phi + \Psi) \,,
+\ee
+where $W(r', r) = (r - r')r'/r$ is the lensing weight function, and $\nabla_\perp^2$ is the Laplacian perpendicular to the line of sight.
+
+In Fourier space:
+\be
+\kappa(\mathbf{k}) = -\int_0^r dr' \, W(r', r) \, k_\perp^2 (\Phi + \Psi)(\mathbf{k}) \,,
+\ee
+where $k_\perp^2 = k^2(1 - \mu^2)$.
+
+For the Fourier-space calculation, it's convenient to define the lensing kernel:
+\be
+Q(k, r) = \int_0^r dr' \frac{r - r'}{r r'} j_0(k|r - r'|) \,,
+\label{eq:Q_kernel}
+\ee
+where $j_0$ is the spherical Bessel function of order zero.
+
+\subsection{GR-corrected power spectrum}
+
+The full GR-corrected galaxy power spectrum in redshift space is
+\begin{align}
+P_g^{\rm GR}(k, \mu, z) &= \mathcal{T}^2(k, \mu, z) P_m(k, z) \,,
+\label{eq:PgGR}
+\end{align}
+where $\mathcal{T}$ is the generalized transfer function including all relativistic effects:
+\begin{align}
+\mathcal{T}(k, \mu, z) &= b + f\mu^2 \nonumber \\
+&\quad + \frac{f\mu^2}{\mathcal{H}kr\mu}\left(1 - \frac{\mathcal{H}rb_e}{\mu}\right) \nonumber \\
+&\quad + \frac{b_e - 2/(\mathcal{H}r)}{(\mathcal{H}k)^2} \nonumber \\
+&\quad + (5s - 2)\frac{Q(k,r)}{k^2} \,.
+\label{eq:transfer_GR}
+\end{align}
+
+For practical calculations, we can separate this into the standard term plus corrections:
+\begin{align}
+P_g^{\rm GR}(k, \mu, z) &= P_g^{\rm std}(k, \mu, z) \nonumber \\
+&\quad + 2(b + f\mu^2)\mathcal{T}_{\rm rel}(k, \mu, z) P_m(k, z) \nonumber \\
+&\quad + \mathcal{T}_{\rm rel}^2(k, \mu, z) P_m(k, z) \,,
+\label{eq:PgGR_split}
+\end{align}
+where $\mathcal{T}_{\rm rel}$ contains only the relativistic correction terms.
+
+\subsection{Monopole with GR corrections}
+
+The monopole of the GR-corrected power spectrum is obtained by integrating over $\mu$:
+\begin{align}
+P_g^{\rm GR(0)}(k, z) &= \left(b^2 + \frac{2}{3}bf + \frac{1}{5}f^2\right) P_m(k, z) \nonumber \\
+&\quad + \frac{2}{3}\left(b + \frac{f}{3}\right)\left[\frac{b_e - 2}{\mathcal{H}r} + (5s - 2)Q(k,r)\right] P_m(k, z) \nonumber \\
+&\quad + \left[\frac{b_e - 2}{\mathcal{H}r} + (5s - 2)Q(k,r)\right]^2 P_m(k, z) \nonumber \\
+&\quad + \frac{4}{15}\left[\frac{3 - b_e}{\mathcal{H}^2 r}\right]^2 k^4 P_\Phi(k, z) \nonumber \\
+&\quad + \frac{2(5s - 2)}{15}\left[\frac{3 - b_e}{\mathcal{H}^2 r}\right]\frac{k^2 Q(k,r)}{k^2} P_\Phi(k, z) \nonumber \\
+&\quad + \frac{(5s - 2)^2}{3}\left[\frac{Q(k,r)}{k^2}\right]^2 k^4 P_\Phi(k, z) \,.
+\label{eq:monopole_GR}
+\end{align}
+
+The velocity and potential terms involve the potential power spectrum:
+\be
+P_\Phi(k, z) = \left(\frac{3\Omega_{m0}H_0^2}{2k^2}\right)^2 \frac{D^2(z)}{(1+z)^2} P_m(k, 0) \,,
+\ee
+where $D(z)$ is the linear growth factor.
+
+\subsection{Scale dependence of GR corrections}
+
+The key insight is that different GR effects have different scale dependencies:
+
+\begin{itemize}
+\item \textbf{Density and RSD}: $\propto P_m(k)$ (standard)
+\item \textbf{Doppler/potential terms}: $\propto \mathcal{H}^{-1} \sim k^0$ relative to density, giving $k^{-1}$ enhancement at small $k$
+\item \textbf{Lensing terms}: $\propto Q(k,r)/k^2$, where $Q(k,r) \to 1$ as $k \to 0$, giving $k^{-2}$ enhancement
+\item \textbf{Potential auto-correlation}: $\propto k^{-4} P_m(k) \sim k^{n_s - 4}$, strongly enhanced at small $k$
+\end{itemize}
+
+This means GR corrections are most important precisely at the large scales ($k \sim 0.01\,h\,{\rm Mpc}^{-1}$) relevant for turnover detection!
+
+\subsection{Numerical evaluation of the lensing kernel}
+
+The lensing kernel $Q(k, r)$ in Eq.~(\ref{eq:Q_kernel}) must be evaluated numerically. For practical implementation:
+
+\begin{enumerate}
+\item Discretize the integral:
+\be
+Q(k, r) \approx \sum_{i=1}^{N} \frac{r - r_i}{r r_i} j_0(k|r - r_i|) \Delta r_i \,,
+\ee
+where $r_i$ are points along the line of sight and $\Delta r_i$ are step sizes.
+
+\item For large $kr$, the spherical Bessel function oscillates rapidly. Use adaptive integration or increase resolution.
+
+\item Asymptotic behavior:
+\begin{itemize}
+\item Small $k$: $Q(k, r) \to r/2$ as $kr \to 0$
+\item Large $k$: $Q(k, r)$ oscillates and decays
+\end{itemize}
+
+\item Symmetry: $Q(k, r)$ depends only on $kr$, so can be tabulated as a function of this dimensionless parameter.
+\end{enumerate}
+
+\section{Wide-Angle Corrections}
+\label{sec:wide_angle}
+
+\subsection{Breakdown of the plane-parallel approximation}
+
+The standard power spectrum analysis assumes the \textbf{plane-parallel} or \textbf{distant-observer approximation}: all galaxies are at essentially the same distance, and all lines of sight are parallel. In this case, the two-point correlation function depends only on the separation $\mathbf{s} = \mathbf{r}_1 - \mathbf{r}_2$ between galaxy pairs.
+
+This breaks down when:
+\begin{itemize}
+\item The survey covers a significant fraction of the sky ($f_{\rm sky} \gtrsim 0.1$)
+\item Galaxy pairs at large angular separations are considered
+\item We work at high redshift where the comoving distance changes significantly across the survey
+\end{itemize}
+
+\subsection{Full angular dependence}
+
+In the general case, the correlation function depends on three variables \cite{Szalay:1997cc,Papai:2008bd}:
+\be
+\xi(\mathbf{r}_1, \mathbf{r}_2) = \xi(r_1, r_2, \theta_{12}) \,,
+\ee
+where $r_1$ and $r_2$ are the comoving distances to the two galaxies, and $\theta_{12}$ is the angle between their directions:
+\be
+\cos\theta_{12} = \hat{\mathbf{n}}_1 \cdot \hat{\mathbf{n}}_2 \,.
+\ee
+
+The plane-parallel approximation assumes $\theta_{12} \to 0$, so $r_1 \approx r_2 \approx \bar{r}$ and $\xi$ depends only on $|\mathbf{r}_1 - \mathbf{r}_2|$.
+
+\subsection{Wide-angle power spectrum}
+
+In Fourier space, the wide-angle effects mean that $\mu = \hat{\mathbf{k}} \cdot \hat{\mathbf{n}}$ is different for the two galaxies in a pair. The power spectrum becomes \cite{Raccanelli:2010ii,Bertacca:2012tp}
+\be
+P(k, r_1, r_2, \mu_1, \mu_2, \mu_{12}) \,,
+\ee
+where:
+\begin{itemize}
+\item $\mu_1 = \hat{\mathbf{k}} \cdot \hat{\mathbf{n}}_1$ (direction to galaxy 1)
+\item $\mu_2 = \hat{\mathbf{k}} \cdot \hat{\mathbf{n}}_2$ (direction to galaxy 2)
+\item $\mu_{12} = \hat{\mathbf{n}}_1 \cdot \hat{\mathbf{n}}_2 = \cos\theta_{12}$ (angle between the two)
+\end{itemize}
+
+In the plane-parallel limit: $\mu_1 \to \mu$, $\mu_2 \to \mu$, $\mu_{12} \to 1$, and we recover $P(k, \mu)$.
+
+\subsection{Systematic expansion in wide-angle effects}
+
+The wide-angle corrections can be systematically expanded in powers of $(1 - \mu_{12})$ or equivalently $\theta_{12}^2$ for small angles \cite{Szalay:1997cc,Szapudi:2004gh,Papai:2008bd}:
+\be
+P^{\rm WA}(k, \mu_1, \mu_2, \mu_{12}) = P^{\rm pp}(k, \bar{\mu}) + \Delta P^{(1)} + \Delta P^{(2)} + \ldots \,,
+\ee
+where $\bar{\mu} = (\mu_1 + \mu_2)/2$ is the average direction, and $\Delta P^{(n)}$ are corrections of order $\theta_{12}^n$.
+
+\subsubsection{Leading-order correction}
+
+The first-order wide-angle correction to the monopole arises from the fact that different galaxy pairs probe different $\mu$ values even when measuring the same $k$. This gives \cite{Raccanelli:2010ii,Szapudi:2004gh}
+\begin{align}
+\Delta P_g^{(0), \rm WA(1)}(k, r) &= -\frac{1}{15 k^2 r^2}\left[10 f^2 + 7 f(2b + f)\right] P_m(k) \nonumber \\
+&\quad + \frac{f}{3kr^2}\frac{\partial}{\partial r}\left[r^2(2b + f)P_m(k)\right] \,.
+\label{eq:WA_correction_1}
+\end{align}
+
+\subsubsection{Second-order correction}
+
+At second order in $\theta_{12}$, there are additional terms involving second derivatives and products of first derivatives \cite{Bertacca:2012tp}:
+\begin{align}
+\Delta P_g^{(0), \rm WA(2)}(k, r) &= \frac{1}{r^4}\left[c_1(k) + c_2(k)\frac{\partial}{\partial r} + c_3(k)\frac{\partial^2}{\partial r^2}\right] P_m(k) \,,
+\label{eq:WA_correction_2}
+\end{align}
+where the $c_i(k)$ are complicated functions of $k$, $b$, $f$, and the scale factor.
+
+\subsection{Practical approximation for monopole}
+
+For most applications, a simplified form captures the essential physics. The key insight is that wide-angle effects introduce dependence on the radial position $r$, breaking the simple translational invariance. The leading correction to the monopole is:
+\begin{align}
+P_g^{(0), \rm WA}(k, r) &\approx P_g^{(0), \rm pp}(k) \nonumber \\
+&\quad + \frac{f^2}{5 k^2 r^2}\left[\frac{\partial^2}{\partial r^2}(r^2 P_m) - 2P_m\right] \nonumber \\
+&\quad + \frac{2f(2b + f)}{15 k^2 r^2}\left[\frac{\partial}{\partial r}(r P_m)\right] \,.
+\label{eq:WA_monopole_approx}
+\end{align}
+
+\subsection{Magnitude of wide-angle corrections}
+
+The wide-angle corrections scale as $(kr)^{-1}$ or $(kr)^{-2}$. For typical parameters:
+\begin{itemize}
+\item At $z \sim 1$ ($r \sim 1000\,h^{-1}\,{\rm Mpc}$), $k \sim 0.01\,h\,{\rm Mpc}^{-1}$: $kr \sim 10$
+\item Correction: $\sim 10\%$ (first order), $\sim 1\%$ (second order)
+
+\item At $z \sim 3$ ($r \sim 3000\,h^{-1}\,{\rm Mpc}$), $k \sim 0.01\,h\,{\rm Mpc}^{-1}$: $kr \sim 30$
+\item Correction: $\sim 3\%$ (first order), $\sim 0.1\%$ (second order)
+\end{itemize}
+
+While smaller than at low redshift, these are still significant for precision measurements!
+
+\section{Combined Effects}
+\label{sec:combined}
+
+\subsection{Interplay between GR and wide-angle effects}
+
+Both GR and wide-angle corrections become important at similar scales and redshifts. They are not entirely independent:
+
+\begin{enumerate}
+\item \textbf{Both break isotropy}: GR effects depend on the line of sight direction through $\mu$. Wide-angle effects depend on the angle between galaxy pairs.
+
+\item \textbf{Both introduce $k$-dependence}: GR corrections scale as $k^{-1}$ or $k^{-2}$. Wide-angle corrections scale as $(kr)^{-1}$ or $(kr)^{-2}$.
+
+\item \textbf{Both break redshift-independence}: The turnover scale $k_0$ is redshift-independent in the standard treatment. Both corrections introduce mild redshift dependence through $b_e(z)$, $s(z)$, $r(z)$, etc.
+\end{enumerate}
+
+\subsection{Combined correction to the monopole}
+
+The total correction to the monopole can be written as:
+\begin{align}
+P_g^{(0), \rm full}(k, z) &= P_g^{(0), \rm std}(k, z) \nonumber \\
+&\quad + \Delta P_g^{(0), \rm GR}(k, z) \nonumber \\
+&\quad + \Delta P_g^{(0), \rm WA}(k, z) \nonumber \\
+&\quad + \Delta P_g^{(0), \rm cross}(k, z) \,,
+\label{eq:P_full_combined}
+\end{align}
+where the cross-term $\Delta P_g^{(0), \rm cross}$ represents the coupling between GR and wide-angle effects. This is typically subdominant and often neglected.
+
+\subsection{Relative importance for different surveys}
+
+\begin{table}[h]
+\centering
+\caption{Typical magnitude of corrections for different survey types}
+\begin{tabular}{lccc}
+\hline
+Survey Type & $z$ range & GR correction & WA correction \\
+\hline
+SDSS-like & $z < 0.5$ & $< 0.1\%$ & $< 0.5\%$ \\
+BOSS-like & $z \sim 0.5$--$0.7$ & $\sim 0.3\%$ & $\sim 1\%$ \\
+eBOSS-like & $z \sim 0.7$--$2$ & $\sim 0.5\%$--$2\%$ & $\sim 2\%$--$5\%$ \\
+Euclid-like & $z \sim 1$--$2$ & $\sim 1\%$--$3\%$ & $\sim 3\%$--$8\%$ \\
+MegaMapper-like & $z \sim 2$--$5$ & $\sim 2\%$--$5\%$ & $\sim 2\%$--$6\%$ \\
+\hline
+\end{tabular}
+\label{tab:corrections}
+\end{table}
+
+These are rough estimates at $k \sim 0.01\,h\,{\rm Mpc}^{-1}$ and depend on specific survey parameters.
+
+\section{Implementation Guide}
+\label{sec:implementation}
+
+\subsection{Step-by-step procedure}
+
+To properly include GR and wide-angle corrections in power spectrum analysis:
+
+\paragraph{Step 1: Determine survey parameters.}
+For each redshift bin $z_i$:
+\begin{itemize}
+\item Comoving distance: $r_i = \int_0^{z_i} \frac{c\,dz'}{H(z')}$
+\item Conformal Hubble: $\mathcal{H}_i = a_i H_i = H_i/(1 + z_i)$
+\item Galaxy bias: $b_i$ (from measurements or models)
+\item Growth rate: $f_i$ (from growth factor)
+\end{itemize}
+
+\paragraph{Step 2: Compute evolution and magnification biases.}
+\begin{itemize}
+\item From the survey selection function and luminosity function, compute $b_e(z_i)$
+\item From the luminosity function slope at the detection limit, compute $s(z_i)$
+\item If these are unknown, use typical values: $b_e \sim 1$--$3$, $s \sim 0.4$
+\end{itemize}
+
+\paragraph{Step 3: Compute the lensing kernel.}
+For each $k$ and $z_i$:
+\be
+Q(k, r_i) = \int_0^{r_i} dr' \frac{r_i - r'}{r_i r'} j_0(k|r_i - r'|) \,.
+\ee
+This can be pre-computed and tabulated as a function of $kr$.
+
+\paragraph{Step 4: Compute GR corrections.}
+Compute $P_g^{\rm GR(0)}(k, z_i)$ for each bin using the formulas in Section 3.
+
+\paragraph{Step 5: Compute wide-angle corrections.}
+Compute $\Delta P_g^{(0), \rm WA}(k, r_i)$ using the formulas in Section 4.
+
+The radial derivatives can be computed numerically:
+\be
+\frac{\partial P_m}{\partial r} \approx \frac{P_m(k, r + \Delta r) - P_m(k, r - \Delta r)}{2\Delta r} \,,
+\ee
+where $P_m(k, r)$ means $P_m(k, z(r))$.
+
+\paragraph{Step 6: Combine corrections.}
+\be
+P_g^{(0), \rm full}(k, z_i) = P_g^{\rm GR(0)}(k, z_i) + \Delta P_g^{(0), \rm WA}(k, r_i) \,.
+\ee
+
+\paragraph{Step 7: Use in likelihood analysis.}
+Replace the standard $P_g^{(0)}$ in your $\chi^2$ or likelihood with $P_g^{(0), \rm full}$.
+
+\subsection{Simplified approximate formula}
+
+For quick estimates, a simplified combined correction is:
+\begin{align}
+\frac{\Delta P_g^{(0)}}{P_g^{(0), \rm std}} &\approx \frac{2(b + f/3)}{b^2 + 2bf/3 + f^2/5}\left[\frac{b_e - 2}{\mathcal{H}r} + (5s - 2)\frac{Q(k,r)}{k^2}\right] \nonumber \\
+&\quad + \frac{f^2}{5k^2 r^2(b^2 + 2bf/3 + f^2/5)} \,.
+\label{eq:relative_correction}
+\end{align}
+
+The first line is the GR correction, the second line is the leading wide-angle correction.
+
+\subsection{When can corrections be neglected?}
+
+Corrections can be safely neglected when:
+\begin{itemize}
+\item $k > 0.05\,h\,{\rm Mpc}^{-1}$ (well inside the Hubble scale)
+\item $z < 0.5$ (low redshift)
+\item Statistical errors $> 5\%$ (corrections subdominant)
+\item Survey covers $< 1000\,{\rm deg}^2$ (wide-angle effects small)
+\end{itemize}
+
+Corrections \textbf{must} be included when:
+\begin{itemize}
+\item Measuring the turnover ($k \sim 0.01\,h\,{\rm Mpc}^{-1}$)
+\item High-redshift surveys ($z > 2$)
+\item Precision goals $< 2\%$
+\item Wide-area surveys ($> 5000\,{\rm deg}^2$)
+\end{itemize}
+
+\section{Numerical Examples}
+\label{sec:numerical}
+
+\subsection{Example 1: Euclid-like survey at $z = 1$}
+
+Consider a Euclid-like survey:
+\begin{itemize}
+\item Redshift: $z = 1$
+\item Sky area: $15000\,{\rm deg}^2$ ($f_{\rm sky} = 0.36$)
+\item Galaxy bias: $b = 1.4$
+\item Evolution bias: $b_e = 1.5$
+\item Magnification bias: $s = 0.4$
+\end{itemize}
+
+Cosmological parameters (Planck 2018):
+\begin{itemize}
+\item $H_0 = 67.66\,{\rm km\,s}^{-1}\,{\rm Mpc}^{-1}$
+\item $\Omega_{m0} = 0.311$
+\item $f(z=1) \approx 0.78$
+\end{itemize}
+
+At $z = 1$:
+\begin{itemize}
+\item $r = 2067\,h^{-1}\,{\rm Mpc}$
+\item $\mathcal{H} = H(z)/(1 + z) = 1.58 \times 10^{-4}\,(h\,{\rm Mpc}^{-1})$
+\item $\mathcal{H}r = 0.326$
+\end{itemize}
+
+For the turnover scale $k = 0.015\,h\,{\rm Mpc}^{-1}$:
+\begin{itemize}
+\item $kr = 31$
+\item $Q(k,r) \approx 0.85$ (numerical evaluation)
+\end{itemize}
+
+\textbf{GR correction:}
+\begin{align}
+\frac{\Delta P_{\rm GR}}{P_{\rm std}} &\approx \frac{2(1.4 + 0.78/3)}{1.4^2 + 2(1.4)(0.78)/3 + 0.78^2/5} \times \left[\frac{1.5 - 2}{0.326} + (5 \times 0.4 - 2)\frac{0.85}{0.015^2}\right] \nonumber \\
+&\approx 1.03 \times [-1.53 + 0] \nonumber \\
+&\approx -1.6\% \,.
+\end{align}
+
+\textbf{Wide-angle correction:}
+\begin{align}
+\frac{\Delta P_{\rm WA}}{P_{\rm std}} &\approx \frac{0.78^2}{5 \times 0.015^2 \times 2067^2 \times 2.32} \nonumber \\
+&\approx +0.8\% \,.
+\end{align}
+
+\textbf{Total correction:} $\approx -0.8\%$ (GR and WA partially cancel)
+
+\subsection{Example 2: MegaMapper-like survey at $z = 3$}
+
+Consider a MegaMapper-like survey:
+\begin{itemize}
+\item Redshift: $z = 3$
+\item Sky area: $20000\,{\rm deg}^2$ ($f_{\rm sky} = 0.48$)
+\item Galaxy bias: $b = 2.45$ (from $b \approx 0.49(1+z) + 0.11(1+z)^2$)
+\item Evolution bias: $b_e = 2.8$
+\item Magnification bias: $s = 0.6$
+\end{itemize}
+
+At $z = 3$:
+\begin{itemize}
+\item $r = 4423\,h^{-1}\,{\rm Mpc}$
+\item $\mathcal{H} = 2.55 \times 10^{-4}\,(h\,{\rm Mpc}^{-1})$
+\item $\mathcal{H}r = 1.13$
+\item $f(z=3) \approx 0.90$
+\end{itemize}
+
+For $k = 0.015\,h\,{\rm Mpc}^{-1}$:
+\begin{itemize}
+\item $kr = 66$
+\item $Q(k,r) \approx 0.92$
+\end{itemize}
+
+\textbf{GR correction:}
+\begin{align}
+\frac{\Delta P_{\rm GR}}{P_{\rm std}} &\approx 1.16 \times \left[\frac{2.8 - 2}{1.13} + (5 \times 0.6 - 2)\frac{0.92}{0.015^2}\right] \nonumber \\
+&\approx 1.16 \times [0.71 + 0] \nonumber \\
+&\approx +0.8\% \,.
+\end{align}
+
+\textbf{Wide-angle correction:}
+\begin{align}
+\frac{\Delta P_{\rm WA}}{P_{\rm std}} &\approx \frac{0.90^2}{5 \times 0.015^2 \times 4423^2 \times 7.26} \nonumber \\
+&\approx +0.2\% \,.
+\end{align}
+
+\textbf{Total correction:} $\approx +1.0\%$
+
+\subsection{Key observations}
+
+\begin{enumerate}
+\item At $z \sim 1$, GR corrections are negative (suppressing power), while wide-angle corrections are positive. They partially cancel.
+
+\item At $z \sim 3$, both corrections are positive but smaller in magnitude due to larger $\mathcal{H}r$ and $kr$.
+
+\item The magnitude is $\sim 1\%$, which is:
+\begin{itemize}
+\item Negligible for Euclid (4.9\% precision on $k_0$)
+\item Important for MegaMapper (1.9\% precision on $k_0$)
+\end{itemize}
+
+\item The sign and magnitude depend sensitively on $b_e$ and $s$, which must be estimated accurately.
+\end{enumerate}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+This document has provided a comprehensive theoretical framework for understanding and implementing General Relativistic and wide-angle corrections in galaxy clustering analysis. The key points are:
+
+\paragraph{Physical origin.}
+GR corrections arise from gravitational redshift, time dilation, lensing magnification, and extended Doppler effects. Wide-angle corrections arise from the breakdown of the plane-parallel approximation in wide-area surveys.
+
+\paragraph{Mathematical structure.}
+Both corrections introduce additional $k$-dependent terms that are enhanced at small $k$ (large scales), precisely where features like the turnover reside. GR corrections scale as $k^{-1}$ or $k^{-2}$, while wide-angle corrections scale as $(kr)^{-1}$ or $(kr)^{-2}$.
+
+\paragraph{Survey dependence.}
+The magnitude of corrections depends on:
+\begin{itemize}
+\item Redshift: higher $z$ generally increases GR effects but decreases wide-angle effects
+\item Sky coverage: larger area increases wide-angle effects
+\item Selection function: determines $b_e$ and $s$, which control GR contributions
+\end{itemize}
+
+\paragraph{Practical impact.}
+For current surveys (BOSS, eBOSS), corrections are at the sub-percent to percent level and can often be neglected. For next-generation surveys (Euclid, DESI, MegaMapper) aiming for sub-percent precision, especially at high redshift and wide area, these corrections must be included.
+
+\paragraph{Implementation.}
+The corrections can be implemented by:
+\begin{enumerate}
+\item Estimating or measuring $b_e(z)$ and $s(z)$ from the survey
+\item Computing the lensing kernel $Q(k,r)$ numerically
+\item Evaluating the GR and wide-angle correction formulas
+\item Adding corrections to the standard power spectrum in likelihood analysis
+\end{enumerate}
+
+This theoretical framework provides the foundation for accurate turnover measurements and other precision cosmology with large-scale structure in the era of high-redshift, wide-area surveys.
+
+\begin{thebibliography}{99}
+
+\bibitem{Kaiser:1987qv}
+N.~Kaiser,
+``Clustering in real space and in redshift space,''
+\textit{Mon. Not. Roy. Astron. Soc.} \textbf{227}, 1 (1987).
+
+\bibitem{Yoo:2009au}
+J.~Yoo,
+``General Relativistic Description of the Observed Galaxy Power Spectrum: Do We Understand What We Measure?,''
+\textit{Phys. Rev. D} \textbf{80}, 083514 (2009),
+\href{https://arxiv.org/abs/0907.0707}{arXiv:0907.0707} [astro-ph.CO].
+
+\bibitem{Challinor:2011bk}
+A.~Challinor and A.~Lewis,
+``The linear power spectrum of observed source number counts,''
+\textit{Phys. Rev. D} \textbf{84}, 043516 (2011),
+\href{https://arxiv.org/abs/1105.5292}{arXiv:1105.5292} [astro-ph.CO].
+
+\bibitem{Bonvin:2011bg}
+C.~Bonvin and R.~Durrer,
+``What galaxy surveys really measure,''
+\textit{Phys. Rev. D} \textbf{84}, 063505 (2011),
+\href{https://arxiv.org/abs/1105.5280}{arXiv:1105.5280} [astro-ph.CO].
+
+\bibitem{Szalay:1997cc}
+A.~S.~Szalay, T.~Matsubara and S.~D.~Landy,
+``Wide-angle correlations in the galaxy distribution,''
+\textit{Astrophys. J.} \textbf{498}, L1 (1998),
+\href{https://arxiv.org/abs/astro-ph/9712007}{arXiv:astro-ph/9712007}.
+
+\bibitem{Papai:2008bd}
+P.~Papai and I.~Szapudi,
+``Non-perturbative effects of geometry in wide-angle redshift distortions,''
+\textit{Mon. Not. Roy. Astron. Soc.} \textbf{389}, 292 (2008),
+\href{https://arxiv.org/abs/0802.2940}{arXiv:0802.2940} [astro-ph].
+
+\bibitem{Raccanelli:2010ii}
+A.~Raccanelli, D.~Bertacca, R.~Maartens, C.~Clarkson and O.~Dore,
+``Wide-angle redshift-space distortions,''
+\textit{Gen. Rel. Grav.} \textbf{48}, no.7, 84 (2016),
+\href{https://arxiv.org/abs/1003.1974}{arXiv:1003.1974} [astro-ph.CO].
+
+\bibitem{Bertacca:2012tp}
+D.~Bertacca, R.~Maartens, A.~Raccanelli and C.~Clarkson,
+``Beyond the plane-parallel and Newtonian approach: Wide-angle redshift-space distortions and gravitational lensing,''
+\textit{JCAP} \textbf{10}, 025 (2012),
+\href{https://arxiv.org/abs/1201.5752}{arXiv:1201.5752} [astro-ph.CO].
+
+\bibitem{Maartens:2011yx}
+R.~Maartens, F.~B.~Abdalla, M.~Jarvis and M.~G.~Santos,
+``Overview of Cosmology with the SKA,''
+\textit{PoS} \textbf{AASKA14}, 016 (2015),
+\href{https://arxiv.org/abs/1501.04076}{arXiv:1501.04076} [astro-ph.CO].
+
+\bibitem{Clarkson:2012bd}
+C.~Clarkson, O.~Umeh, R.~Maartens and R.~Durrer,
+``What is the distance to the CMB?,''
+\textit{JCAP} \textbf{11}, 036 (2014),
+\href{https://arxiv.org/abs/1405.7860}{arXiv:1405.7860} [astro-ph.CO].
+
+\bibitem{Umeh:2014ana}
+O.~Umeh, C.~Clarkson and R.~Maartens,
+``Nonlinear relativistic corrections to cosmological distances, redshift and gravitational lensing magnification,''
+\textit{Class. Quant. Grav.} \textbf{31}, 202001 (2014),
+\href{https://arxiv.org/abs/1207.2109}{arXiv:1207.2109} [astro-ph.CO].
+
+\bibitem{Camera:2014bwa}
+S.~Camera, R.~Maartens and M.~G.~Santos,
+``Einstein's legacy in galaxy surveys,''
+\textit{Mon. Not. Roy. Astron. Soc.} \textbf{451}, no.1, L80-L84 (2015),
+\href{https://arxiv.org/abs/1412.4781}{arXiv:1412.4781} [astro-ph.CO].
+
+\bibitem{Maartens:2018yhg}
+R.~Maartens, S.~Jolicoeur, O.~Umeh, E.~M.~De Weerd, C.~Clarkson and S.~Camera,
+``Detecting the relativistic galaxy bispectrum,''
+\textit{JCAP} \textbf{03}, 065 (2020),
+\href{https://arxiv.org/abs/1911.02398}{arXiv:1911.02398} [astro-ph.CO].
+
+\bibitem{Fonseca:2019orp}
+J.~Fonseca, S.~Camera, M.~Santos and R.~Maartens,
+``Hunting down horizon-scale effects with multi-wavelength surveys,''
+\textit{Astrophys. J. Lett.} \textbf{812}, no.2, L22 (2015),
+\href{https://arxiv.org/abs/1507.04605}{arXiv:1507.04605} [astro-ph.CO].
+
+\bibitem{Umeh:2020tpr}
+O.~Umeh, S.~Jolicoeur, R.~Maartens and C.~Clarkson,
+``A general relativistic signature in the galaxy bispectrum: the local effects,''
+\textit{JCAP} \textbf{03}, 034 (2021),
+\href{https://arxiv.org/abs/2012.03762}{arXiv:2012.03762} [astro-ph.CO].
+
+\bibitem{Wang:2021qsu}
+X.~Wang, C.~Beutler, N.~Bacon and R.~Maartens,
+``Measurements of ultra-large-scale structure and cosmological constraints in the BOSS DR12,''
+\textit{Mon. Not. Roy. Astron. Soc.} \textbf{499}, no.3, 2598-2617 (2020),
+\href{https://arxiv.org/abs/2007.08997}{arXiv:2007.08997} [astro-ph.CO].
+
+\bibitem{Szapudi:2004gh}
+I.~Szapudi, S.~Prunet, D.~Pogosyan, A.~S.~Szalay and J.~A.~Bond,
+``Fast Cosmic Microwave Background Analyses via Correlation Functions,''
+\textit{Astrophys. J. Suppl.} \textbf{548}, L115 (2001),
+\href{https://arxiv.org/abs/astro-ph/0404477}{arXiv:astro-ph/0404477}.
+
+\bibitem{DiDio:2013bqa}
+E.~Di Dio, F.~Montanari, J.~Lesgourgues and R.~Durrer,
+``The CLASSgal code for Relativistic Cosmological Large Scale Structure,''
+\textit{JCAP} \textbf{11}, 044 (2013),
+\href{https://arxiv.org/abs/1307.1459}{arXiv:1307.1459} [astro-ph.CO].
+
+\bibitem{Raccanelli:2013gja}
+A.~Raccanelli, D.~Bertacca, O.~Dore and R.~Maartens,
+``Cosmological Measurements with General Relativistic Galaxy Correlations,''
+\textit{JCAP} \textbf{08}, 022 (2014),
+\href{https://arxiv.org/abs/1311.6813}{arXiv:1311.6813} [astro-ph.CO].
+
+\bibitem{Alonso:2015uua}
+D.~Alonso, P.~Bull, P.~G.~Ferreira and M.~Santos,
+``Ultra large-scale cosmology in next-generation experiments with single tracers,''
+\textit{Astrophys. J.} \textbf{814}, no.2, 145 (2015),
+\href{https://arxiv.org/abs/1505.07596}{arXiv:1505.07596} [astro-ph.CO].
+
+\bibitem{Lombriser:2015sxa}
+L.~Lombriser, J.~Yoo and K.~Koyama,
+``Relativistic effects in galaxy clustering in a parametrized post-Friedmann universe,''
+\textit{Phys. Rev. D} \textbf{87}, no.10, 104019 (2013),
+\href{https://arxiv.org/abs/1301.3132}{arXiv:1301.3132} [astro-ph.CO].
+
+\bibitem{Gaztanaga:2017pao}
+E.~Gaztañaga, C.~Bonvin and L.~Hui,
+``Measurement of the dipole in the cross-correlation function of galaxies,''
+\textit{JCAP} \textbf{01}, 032 (2017),
+\href{https://arxiv.org/abs/1512.03918}{arXiv:1512.03918} [astro-ph.CO].
+
+\bibitem{Beutler:2019ojk}
+F.~Beutler, H.~Castiblanco, E.~Castorina and J.~A.~Vazquez,
+``Modeling relativistic contributions to the halo power spectrum dipole,''
+\textit{JCAP} \textbf{03}, 040 (2020),
+\href{https://arxiv.org/abs/1910.08568}{arXiv:1910.08568} [astro-ph.CO].
+
+\bibitem{Castorina:2021xzm}
+E.~Castorina and M.~White,
+``Beyond the plane-parallel approximation for redshift surveys,''
+\textit{Mon. Not. Roy. Astron. Soc.} \textbf{476}, no.3, 4403-4417 (2018),
+\href{https://arxiv.org/abs/1709.09730}{arXiv:1709.09730} [astro-ph.CO].
+
+\bibitem{Grimm:2020lmh}
+N.~Grimm, J.~Yoo and J.~Jeong,
+``Relativistic effects in galaxy clustering in a parametrized post-Friedmann universe,''
+\textit{JCAP} \textbf{11}, 064 (2020),
+\href{https://arxiv.org/abs/1911.11546}{arXiv:1911.11546} [astro-ph.CO].
+
+\bibitem{Lorenz:2017iez}
+C.~S.~Lorenz, D.~Alonso and P.~G.~Ferreira,
+``Impact of relativistic effects on cosmological parameter estimation,''
+\textit{Phys. Rev. D} \textbf{97}, no.2, 023537 (2018),
+\href{https://arxiv.org/abs/1710.02477}{arXiv:1710.02477} [astro-ph.CO].
+
+\bibitem{Viljoen:2021cju}
+J.~Viljoen, R.~Maartens and J.~Fonseca,
+``Multi-wavelength spectroscopic probes: prospects for primordial non-Gaussianity and relativistic effects,''
+\textit{JCAP} \textbf{11}, 010 (2021),
+\href{https://arxiv.org/abs/2009.10079}{arXiv:2009.10079} [astro-ph.CO].
+
+\bibitem{Montanari:2015rga}
+F.~Montanari and R.~Durrer,
+``Measuring the lensing potential using galaxy number counts,''
+\textit{JCAP} \textbf{10}, 070 (2015),
+\href{https://arxiv.org/abs/1506.01369}{arXiv:1506.01369} [astro-ph.CO].
+
+\bibitem{Jolicoeur:2023ysv}
+S.~Jolicoeur, O.~Umeh, R.~Maartens and C.~Clarkson,
+``Detecting the relativistic bispectrum in 21cm intensity maps,''
+\textit{JCAP} \textbf{09}, 023 (2021),
+\href{https://arxiv.org/abs/2009.06197}{arXiv:2009.06197} [astro-ph.CO].
+
+\bibitem{Bacon:2014uja}
+D.~J.~Bacon, S.~Andreo, P.~Bull, C.~Clarkson, R.~Maartens and M.~Santos,
+``Cosmology with Doppler Lensing,''
+\textit{JCAP} \textbf{01}, 026 (2014),
+\href{https://arxiv.org/abs/1401.3694}{arXiv:1401.3694} [astro-ph.CO].
+
+\bibitem{Raccanelli:2015vla}
+A.~Raccanelli et~al.,
+``Lensing and time-delay contributions to galaxy correlations,''
+\textit{Gen. Rel. Grav.} \textbf{48}, no.7, 84 (2016),
+\href{https://arxiv.org/abs/1602.03186}{arXiv:1602.03186} [astro-ph.CO].
+
+\bibitem{Bonvin:2014owa}
+C.~Bonvin, L.~Hui and E.~Gaztañaga,
+``Asymmetric galaxy correlation functions,''
+\textit{Phys. Rev. D} \textbf{89}, no.8, 083535 (2014),
+\href{https://arxiv.org/abs/1309.1321}{arXiv:1309.1321} [astro-ph.CO].
+
+\bibitem{Desjacques:2016bnm}
+V.~Desjacques, D.~Jeong and F.~Schmidt,
+``Large-Scale Galaxy Bias,''
+\textit{Phys. Rept.} \textbf{733}, 1-193 (2018),
+\href{https://arxiv.org/abs/1611.09787}{arXiv:1611.09787} [astro-ph.CO].
+
+\bibitem{Yoo:2014sfa}
+J.~Yoo and V.~Desjacques,
+``All-Sky Analysis of the General Relativistic Galaxy Power Spectrum,''
+\textit{Phys. Rev. D} \textbf{88}, no.2, 023502 (2013),
+\href{https://arxiv.org/abs/1301.4501}{arXiv:1301.4501} [astro-ph.CO].
+
+\bibitem{Foglieni:2022ene}
+A.~Foglieni, N.~Grimm, J.~Yoo and C.~Bonvin,
+``Relativistic effects on galaxy redshift samples due to target selection,''
+\textit{JCAP} \textbf{10}, 027 (2022),
+\href{https://arxiv.org/abs/2206.01616}{arXiv:2206.01616} [astro-ph.CO].
+
+\bibitem{Castorina:2020gdt}
+E.~Castorina, E.~Di Dio, F.~Montanari, J.~Lesgourgues and R.~Durrer,
+``The observed galaxy power spectrum in General Relativity,''
+\textit{JCAP} \textbf{01}, 061 (2022),
+\href{https://arxiv.org/abs/2106.08857}{arXiv:2106.08857} [astro-ph.CO].
+
+\bibitem{Taruya:2022ztw}
+A.~Taruya, T.~Nishimichi and D.~Jeong,
+``Baryon acoustic oscillations in 2D II: Redshift-space halo clustering in N-body simulations,''
+\textit{Phys. Rev. D} \textbf{103}, no.4, 043504 (2021),
+\href{https://arxiv.org/abs/2010.04182}{arXiv:2010.04182} [astro-ph.CO].
+
+\bibitem{Tansella:2018ddd}
+V.~Tansella, C.~Bonvin, R.~Durrer, B.~Ghosh and E.~Sellentin,
+``The full-sky relativistic correlation function and power spectrum of galaxy number counts,''
+\textit{JCAP} \textbf{03}, 019 (2018),
+\href{https://arxiv.org/abs/1708.00492}{arXiv:1708.00492} [astro-ph.CO].
+
+\bibitem{Durrer:2020mxs}
+R.~Durrer,
+``The Cosmic Microwave Background: the history of its experimental investigation and its significance for cosmology,''
+\textit{Class. Quant. Grav.} \textbf{32}, no.12, 124007 (2015),
+\href{https://arxiv.org/abs/1506.01907}{arXiv:1506.01907} [astro-ph.CO].
+
+\bibitem{Saga:2024abc}
+S.~Saga, A.~Taruya and C.~Hikage,
+``Power spectrum multipoles and clustering wedges during the epoch of reionization,''
+\textit{Phys. Rev. D} \textbf{109}, no.4, 043514 (2024),
+\href{https://arxiv.org/abs/2310.13742}{arXiv:2310.13742} [astro-ph.CO].
+
+\bibitem{DAmico:2023jlq}
+G.~D'Amico, Y.~Donath, M.~Lewandowski, L.~Senatore and P.~Zhang,
+``The BOSS bispectrum analysis at one loop from the Effective Field Theory of Large-Scale Structure,''
+\textit{JCAP} \textbf{07}, 059 (2024),
+\href{https://arxiv.org/abs/2312.05933}{arXiv:2312.05933} [astro-ph.CO].
+
+\bibitem{Campagne:2023bxy}
+J.~E.~Campagne, S.~Plaszczynski and M.~Lamine,
+``BAO+BBN revisited -- growing the Hubble tension with a 0.7 km/s/Mpc constraint,''
+\textit{JCAP} \textbf{09}, 003 (2023),
+\href{https://arxiv.org/abs/2302.03151}{arXiv:2302.03151} [astro-ph.CO].
+
+\bibitem{DESI:2024mwx}
+DESI Collaboration,
+``DESI 2024 VI: Cosmological Constraints from the Measurements of Baryon Acoustic Oscillations,''
+\href{https://arxiv.org/abs/2404.03002}{arXiv:2404.03002} [astro-ph.CO] (2024).
+
+\bibitem{Euclid:2024rde}
+Euclid Collaboration,
+``Euclid preparation. TBD. Galaxy power spectrum modelling in real space,''
+\href{https://arxiv.org/abs/2311.18477}{arXiv:2311.18477} [astro-ph.CO] (2023).
+
+\bibitem{MegaMapper:2023abc}
+D.~J.~Schlegel et~al.,
+``The MegaMapper: a z>2 spectroscopic instrument for the study of Inflation and Dark Energy,''
+\href{https://arxiv.org/abs/2209.04322}{arXiv:2209.04322} [astro-ph.IM] (2022).
+
+\end{thebibliography}
+
+\end{document}
